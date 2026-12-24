@@ -1,0 +1,171 @@
+Scrcpy 投屏助手（WinUI 3 外壳 + scrcpy 内核）
+================================================
+
+运行：
+  双击「启动.bat」，或运行 bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\ScrcpyWinUI.exe
+  自包含运行时，无需装 Windows App SDK 运行时 / 开发者模式 / Visual Studio。
+  依赖本机已装 scrcpy（默认读取 %LOCALAPPDATA%\Programs\scrcpy\ 下的 adb.exe 与 scrcpy.exe）。
+
+界面（三栏）：
+  左：设备列表（adb devices -l），右键设备可设置/清除自定义图标（持久化到
+      %LOCALAPPDATA%\ScrcpyWinUI\Icons）。
+  中：投屏画面宿主区，点击可把键盘焦点交给手机。
+  右：三个标签页
+    - 投屏：分辨率/码率/帧率/旋转/编码器/触摸点/息屏/唤醒/静音、
+            手机麦克风→PC 耳返开关（--audio-source=mic）、开始/停止投屏
+    - 工具：传文件、中文文字输入、快捷按键
+    - 通知：实时读取手机通知（dumpsys notification --noredact，增量推送新通知）
+
+功能说明：
+1. 自定义设备图标：
+   左侧设备列表右键 → 设置自定义图标 → 选图片。图标拷贝到应用数据目录，
+   按 serial 关联，重启后仍有效。清除图标恢复默认手机图标。
+
+2. 传文件到手机：
+   工具页 → 选择文件并传输（可多选）。按扩展名自动分类：
+     文档（doc/docx/xls/xlsx/ppt/pptx/pdf/txt/md/csv...）→ /sdcard/Documents
+     图片（jpg/png/gif/webp/heic...）→ /sdcard/DCIM（可切换为 Pictures）
+     其它（zip/apk/mp3/mp4...）→ /sdcard/Download
+   走 adb push，逐文件反馈成功/失败。
+
+3. 输入文字（支持中文）：
+   工具页 → 输入文字 → 发送到手机。
+   原理：临时把设备输入法切到 ADBKeyboard（com.android.adbkeyboard），
+   用 ADB_INPUT_B64 广播发送 UTF-8 base64 文本（规避所有转义问题），
+   发送后自动恢复原输入法（如搜狗）。
+   要求设备已装 ADBKeyboard 2.0，否则会提示缺失。
+   已真机验证：中文/数字混排可正常输入，输入法自动还原。
+
+4. 通知透传：
+   通知页打开「实时读取」后，每 3 秒轮询 dumpsys notification，
+   首次为 prime（只记录不推送，避免刷屏），之后只推送新增通知，
+   显示标题、内容、包名。切换设备会重新 prime。
+
+5. 手机麦克风 → PC（耳返）：
+   投屏页打开开关后，scrcpy 用 --audio-source=mic 采集手机麦克风并在 PC 播放。
+   注意：这是"耳返"（从 PC 扬声器听到手机麦克风），不是虚拟麦克风设备。
+   打开此开关时会自动取消 --no-audio，否则音频被禁用。
+
+6. USB 反向网络共享（电脑网络 → 手机）：
+   工具页顶部 → 勾选"开启时关闭手机 WiFi" → 点「开启 USB 网享」。
+   手机会通过 USB 借用本电脑网络上网，免 root。首次使用自动安装手机端
+   客户端（gnirehtet VpnService）并需点一次 VPN 授权。点「关闭」还原。
+   依赖 gnirehtet.exe / gnirehtet.apk，已随程序放 Tools\ 目录。
+   仅转发 TCP/UDP over IPv4（不支持 IPv6）；ping 走 ICMP 不经过隧道，
+   所以 ping 不通是正常的，用浏览器/curl 判断。已真机验证 HTTP 200。
+   注意：这台 MTK 机 WiFi 信号弱不会自动重连，关闭网享后 WiFi 虽会重新打开，
+   但需手动点一下连接（用户已确认这样即可，不需自动重连）。
+
+关于虚拟麦克风（PC 应用把手机当麦克风输入）：
+  暂未实现。用户提供的 virtual-audio-driver 包（MikeTheTech 版 WDK 示例）
+  可作为起点，但其虚拟麦克风默认只输出正弦波/静音，没有外部音频输入通道；
+  需要装 VS Build Tools + WDK、改驱动源码加命名管道/共享内存输入、再做测试签名，
+  属于内核态开发。用户已决定本轮先不做，后续可单独开一轮。
+  本机已装 Wo Mic（驱动 WOVAD + 客户端 + 手机端 com.wo.voice2）作为现成替代方案。
+
+GSI 注意：
+  默认编码器为 c2.android.avc.encoder（软件编码），规避 MTK 硬件编码器
+  OMX.MTK.VIDEO.ENCODER.AVC 的 IllegalStateException 崩溃。
+  投屏黑屏/秒断时把编码器切软件、编码格式改 h264/vp8。
+
+重新编译：
+  export PATH="/d/dotnet-sdk:$PATH"
+  cd /d/ScrcpyWinUI6
+  dotnet build -p:Platform=x64 -c Release
+  备份环境（遇到文件锁时）：D:\dotnet-sdk2 + D:\nuget-fresh（NUGET_PACKAGES）。
+  避免用 taskkill /F 强杀编译进程。
+
+全屏文字浮窗（12:40，替代此前失败的退格钩子方案）：
+  按 F11 进入全屏时，自动弹出一个置顶的「插入文字」小窗，悬浮在画面上；
+  输入中文后点「发送到手机」（或 Ctrl+Enter）即可注入，退出全屏时自动收起。
+  scrcpy 原生键（英文/数字/退格/ESC/换行）在全屏下本来就可用，浮窗只补中文。
+  浮窗不抢焦点，F11 正常；焦点在浮窗时按 F11 也能退出全屏。
+  浮窗尺寸固定 420×250、禁用拉伸/最大化/最小化，默认停靠屏幕右上角，
+  不遮挡投屏画面（此前可随意拉伸是 WinUI 窗口默认行为，已关闭）。
+  注意：此前尝试的低级键盘钩子（转发退格 / F2 唤出）会干扰 F11 和键盘消息，
+  且实测不可靠，已全部移除。不要再用全局键盘钩子方案。
+  真机验证：F11 进全屏→浮窗弹出→输入"全屏浮窗测试"→手机搜索框收到；
+  浮窗内按 F11→退出全屏且浮窗收起。
+
+窗口关闭清理（11:55）：
+  直接关主窗口（不点停止投屏）现在会走 AppWindow.Closing，自动停掉投屏、
+  录制、USB 网享三个子进程，避免留下"有进程无界面"的 scrcpy 孤儿。
+  真机验证：投屏中发 WM_CLOSE 关窗口，主程序与 scrcpy 均干净退出。
+
+长文本注入（11:50）：
+  TextInputService 现在把超长文本按 UTF-8 字节切成 12000 字节/段（base64 后 16000
+  字符，稳在单次广播 24474 上限以下），依次广播，突破原来单次 24474 字符的限制。
+  切分按 Unicode rune 进行，不会切断中文/emoji。段间 30ms 让 IME 提交。
+  真机验证：两段各 2000 字连续发送，输入框得到 A=2000+B=2000 共 4000 字，顺序正确无丢失。
+  注意：目标输入框自身可能有字数上限（如设置搜索框上限 5000 字），那是 App 的限制，
+  不是注入通道问题——注入本身可发任意长度（实测 8 段共 3 万字广播全部成功送达）。
+
+投屏流畅度默认值（16:50 调整）：
+  投屏默认参数原本是"最大尺寸 1024 + 码率 2Mbps"，比录制（原图+高码率）低，
+  观感发糊。已改为：最大尺寸=原始分辨率、码率=8Mbps、帧率上限=30FPS。
+  实测（软件编码器 c2.android.avc.encoder，MTK GSI）：
+    不限帧：0~32fps 剧烈波动；限 30fps：稳定 10~28fps。
+  瓶颈是软件编码器实时编码能力（硬件 OMX.MTK.VIDEO.ENCODER.AVC 在这台 GSI 上
+  会崩并自动降级），录制无实时渲染压力所以更流畅，无法完全追平，但限帧后明显稳。
+  如需更高帧率可手动切编码器/调参数。
+
+录制修复（重要）：
+  屏幕录制点「停止录制」后，向 scrcpy 发 CTRL_BREAK_EVENT（定向到它的进程组）
+  让它优雅退出，FFmpeg 才会把 moov 索引头写进 mp4。此前 Stop() 直接 Kill 进程，
+  导致生成的 mp4 只有 ftyp/free/mdat 没有 moov，任何播放器都打不开。
+  注意：必须用 CTRL_BREAK_EVENT + 目标进程组 ID（scrcpy 的 PID），不能用
+  CTRL_C_EVENT + group 0——后者会广播给附加控制台的所有进程，把主程序一起干掉。
+  音频编码改为 AAC（原 opus 播放器普遍不支持解码）。
+  真机验证：停止后主程序存活、文件含 moov、音频 AAC、视频 H.264，可正常播放。
+  5 秒无响应才兜底强杀。
+
+版本说明：
+  本目录（V6）是回退基线 + USB 反向网享：保留通知、屏幕录制、全屏、
+  设备图标、工具页手动传文件/文字输入，新增工具页 USB 反向网享开关。
+  已移除此前尝试的拖放直达、键盘接管、滚轮钩子（会破坏 scrcpy 原生右键/滚轮）。
+  目录沿革：ScrcpyWinUI → 3 → 4 → 5 → 6，以 V6 为准。
+  真机验证：右键返回、滚轮、USB 反向网享（开 HTTP 200 / 关还原）均正常，
+  编译 0 错误。
+
+垂直同步（VSYNC）开关（2026-12-21 新增）：
+  投屏页新增「垂直同步（防画面撕裂）」开关，默认开。原理：scrcpy 4.x+（含本机
+  5.1 / SDL3.4.22）默认禁用 SDL 渲染垂直同步以压低延迟，会在 PC 上出现画面撕裂。
+  开关通过在启动 scrcpy 子进程时注入环境变量 SDL_RENDER_VSYNC=1（关则 =0）控制，
+  下次「开始投屏」生效。开 = 消除撕裂、延迟略增；关 = 延迟更低、可能撕裂。
+  与原 --max-fps（限帧率）无关，互不影响。改动后编译 0 错误。
+  改动文件：Services/ScrcpyController.cs、MainWindow.xaml、MainWindow.xaml.cs。
+  改前备份：D:\ScrcpyWinUI6_backup\vsync_20261221\（含各文件 .v1_20261221）。
+
+音频独占崩溃修复（2026-12-21）：
+  现象：关闭「不播放音频」开关后投屏立刻断开。根因：PC 上其它程序（如 Salt Player）
+  以 WASAPI 独占模式占用音频设备，scrcpy 打开失败，报
+  "Could not open audio device: WASAPI can't initialize audio client" + "Demuxer error"
+  并以 EXITCODE=1 退出，连带投屏中断。与 VSYNC 改动无关。
+  处理：ScrcpyController 读取 stderr 捕获上述特征后，自动以 --no-audio 重连保住投屏，
+  并触发 AudioFallbackTriggered 让 UI 把「不播放音频」「透传麦克风」两开关置灰 +
+  橙色提示。每次点「开始投屏」恢复开关，给用户一次重试机会（关掉独占后即可恢复音频）。
+  降级每次主动 Start 只做一次，防死循环。
+  验证：手动复现确认开音频必崩、加 --no-audio 后进程存活（EXIT=124 正常投屏）；编译 0 错误。
+  改动文件：Services/ScrcpyController.cs（Start 拆出 Launch，ScrcpyOptions 改 record，
+  退出收口统一到 ConsumeOutputAsync）、MainWindow.xaml、MainWindow.xaml.cs。
+  改前备份：D:\ScrcpyWinUI6_backup\vsync_20261221\（后缀 .v2_audio_20261221）。
+  本版 MD5：ScrcpyController.cs=ed44345e6807ec3c00f9725bca5c99f5
+            MainWindow.xaml=f4002e32c78e95b999e3fd86eb6f204c
+            MainWindow.xaml.cs=bc6c6af63eeef1f3cd758fb4adbecc87
+            ScrcpyWinUI.exe=ae5e2b45d9f052ef112f781ca6790e29
+
+长文本注入失效修复（2026-12-21）：
+  现象：注入 25117 个字母时失效（部分/全部没进去）。根因：TextInputService 把整段
+  文本 base64 后走单条 `adb shell am broadcast -a ADB_INPUT_B64 --es msg <b64>`，
+  25117 字母 → base64 33492 字符，加上命令前缀超过 Windows CreateProcess 命令行
+  32767 字符上限，整条命令被截断注入失败。短文本 base64 小，未触上限，所以以前正常。
+  处理：TextInputService 改为按 UTF-8 字节预算（每块 4000 字节 ≈ base64 5336 字符）
+  分块，用 Rune 遍历保证中文/emoji 代理对不被切断；逐块 broadcast，ADBKeyboard 的
+  commitText 在光标处插入，多块自然拼接成完整文本。切换/恢复输入法仍只做一次。
+  验证：本地算法验证 25117 字母切 7 块、每块 ≤5336、拼回无损；中文 3000 字切 3 块
+  各 ≤3999 字节不切断；emoji 代理对不切断。编译 0 错误。
+  注意：MT 管理器等自绘编辑器 uiautomator 读不到 text 属性，无法用 dump 读回验证，
+  需真机肉眼确认。
+  改动文件：Services/TextInputService.cs。
+  改前备份：D:\ScrcpyWinUI6_backup\vsync_20261221\TextInputService.cs.v3_text_20261221。
+  本版 MD5：TextInputService.cs=742a732c8f11e6cf3b5981071d812b82

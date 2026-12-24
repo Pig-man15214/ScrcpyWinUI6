@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ScrcpyWinUI (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "ScrcpyWinUI (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
