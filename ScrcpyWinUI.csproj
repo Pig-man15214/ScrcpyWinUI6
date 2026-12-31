@@ -38,6 +38,8 @@
     <Content Include="Assets\DeviceDefault.png" />
     <Content Include="Tools\gnirehtet.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Tools\gnirehtet.apk" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- 内置 scrcpy 发行包（adb.exe / scrcpy.exe / scrcpy-server / SDL3.dll 等），随应用一起输出与发布 -->
+    <Content Include="Runtime\scrcpy\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 

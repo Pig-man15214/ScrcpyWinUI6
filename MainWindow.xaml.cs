@@ -121,12 +121,12 @@ public sealed partial class MainWindow : Window
 
     private void ResolveToolPaths()
     {
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var dir = Path.Combine(local, "Programs", "scrcpy");
+        // 内置 scrcpy 发行包随程序一起部署在 Runtime\scrcpy 下，不依赖外部安装路径。
+        var dir = Path.Combine(AppContext.BaseDirectory, "Runtime", "scrcpy");
         _adbPath = Path.Combine(dir, "adb.exe");
         _scrcpyPath = Path.Combine(dir, "scrcpy.exe");
         if (!File.Exists(_adbPath) || !File.Exists(_scrcpyPath))
-            DeviceHint.Text = "警告：未找到 adb.exe / scrcpy.exe，请确认已安装 scrcpy。";
+            DeviceHint.Text = "警告：未找到内置 adb.exe / scrcpy.exe，请确认 Runtime\\scrcpy 目录完整。";
     }
 
     // ---------- devices ----------

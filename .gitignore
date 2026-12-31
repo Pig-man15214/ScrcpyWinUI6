@@ -55,3 +55,5 @@ Generated\ Files/
 
 # 本地测试用 scrcpy 发行包（非项目源码）
 /scrcpy-win64-v5.1/
+# 内置 scrcpy 二进制由 prepare-scrcpy 脚本从官方发行包填充，不入库；成品在 GitHub Release 中分发
+/Runtime/scrcpy/

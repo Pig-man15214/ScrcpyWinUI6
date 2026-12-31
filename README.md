@@ -29,31 +29,33 @@
 ## 环境要求
 
 - Windows 10 / 11（x64、x86 或 ARM64）
-- .NET 10 SDK（仅构建时需要；发布产物自包含运行时，无需安装 Windows App SDK 或开发者模式）
-- [scrcpy](https://github.com/Genymobile/scrcpy) 5.x（含 `adb.exe` 与 `scrcpy.exe`），放到：
-
-  ```
-  %LOCALAPPDATA%\Programs\scrcpy\
-  ```
-
+- 成品 Release 包已自包含 .NET / Windows App SDK 运行时与 [scrcpy](https://github.com/Genymobile/scrcpy) 5.1（`adb.exe`、`scrcpy.exe`、`scrcpy-server` 及 DLL 全部内置在 `Runtime\scrcpy\`），**无需另外安装 scrcpy 或 Windows App SDK，也不依赖任何外部安装路径**
 - 手机开启 USB 调试；中文/长文本注入需要安装 [ADBKeyboard 2.0](https://github.com/senzhk/ADBKeyBoard)
 - USB 反向网享首次使用需要设备允许安装并授权一次 VPN 连接
 
 ## 快速开始
 
-1. 按上面路径安装好 `scrcpy.exe` 与 `adb.exe`（与 `scrcpy-server` 同目录）。
-2. 运行 `bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\ScrcpyWinUI.exe`，或双击 `启动.bat`。
+1. 从 [Releases](https://github.com/Pig-man15214/ScrcpyWinUI6/releases) 下载对应平台的成品压缩包并解压（解压后可直接运行，无需安装）。
+2. 双击 `ScrcpyWinUI.exe`（或 `启动.bat`）。
 3. 左侧设备列表会自动刷新，选中在线设备，在「投屏」页点 **开始投屏**。
 4. 投屏画面支持 scrcpy 原生操作（右键返回、滚轮、键盘输入）；F11 进入全屏。
 
 ## 从源码构建
+
+源码仓库不包含 scrcpy 二进制（体积较大，随成品 Release 分发）。本地构建前需要先准备内置运行时：
+
+```bat
+scripts\prepare-scrcpy.bat "D:\path\to\scrcpy-win64-v5.1"
+```
+
+然后编译：
 
 ```bash
 export PATH="/d/dotnet-sdk:$PATH"   # 你的 .NET SDK 所在目录
 dotnet build -p:Platform=x64 -c Release
 ```
 
-支持 `x86` / `x64` / `ARM64` 三个平台；`Tools\` 下的 gnirehtet 二进制会随构建自动复制到输出目录。
+支持 `x86` / `x64` / `ARM64` 三个平台；`Tools\` 下的 gnirehtet 与 `Runtime\scrcpy\` 下的 scrcpy 发行包都会随构建自动复制到输出目录。
 
 ## 针对 GSI / MTK 设备的建议
 
@@ -80,10 +82,12 @@ ScrcpyWinUI/
 │   ├── ReverseTetherService.cs  gnirehtet USB 反向网享
 │   └── IconStore.cs             设备自定义图标持久化
 ├── Tools/                       gnirehtet 可执行程序与 APK
+├── Runtime/                     Runtime\scrcpy\ 内置 scrcpy 发行包（不入库，由 prepare-scrcpy 填充）
+├── scripts/                     prepare-scrcpy.bat（构建前准备内置运行时）
 └── Assets/                      图标资源
 ```
 
 ## 说明
 
-- 本仓库只包含本项目自身代码与随附工具，不含 scrcpy 二进制；请按「环境要求」自行准备 scrcpy。
+- 源码仓库不含 scrcpy 二进制；成品 Release 包内置 scrcpy 5.1 并自包含运行时，解压即用。
 - 更详细的调试记录与版本沿革见 `说明.txt`。
