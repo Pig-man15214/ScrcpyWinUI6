@@ -169,3 +169,13 @@ GSI 注意：
   改动文件：Services/TextInputService.cs。
   改前备份：D:\ScrcpyWinUI6_backup\vsync_20261221\TextInputService.cs.v3_text_20261221。
   本版 MD5：TextInputService.cs=742a732c8f11e6cf3b5981071d812b82
+
+独立化与发布（2026-12-31）：
+  去掉对 %LOCALAPPDATA%\Programs\scrcpy 外部安装路径的依赖，MainWindow.ResolveToolPaths()
+  改为只从 AppContext.BaseDirectory\Runtime\scrcpy 读取内置 adb.exe / scrcpy.exe。
+  ScrcpyWinUI.csproj 增加 Runtime\scrcpy\**\* 的复制项；Runtime\scrcpy 由
+  scripts\prepare-scrcpy.bat 从官方 win64 发行包填充，不入库（.gitignore）。
+  源码仓库：https://github.com/Pig-man15214/ScrcpyWinUI6（main，仅源码与工具）。
+  成品发布：Release v1.0 附件 ScrcpyWinUI-v1.0-win-x64.zip（内置 scrcpy 5.1，
+  自包含运行时，解压即用）；本地副本 D:\ScrcpyWinUI6_release\。
+  改前备份：D:\ScrcpyWinUI6_backup\standalone_20261231\（后缀 .v4_20261231）。
